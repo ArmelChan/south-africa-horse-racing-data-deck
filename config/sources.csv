@@ -1,0 +1,10 @@
+source_id,display_name,tier,default_tz,official_rating_system,allowed_kinds,synthetic,notes
+HKJC,Hong Kong Jockey Club official overseas racecard,HKJC_OFFICIAL,Asia/Hong_Kong,,hkjc_pdf;hkjc_racecard,false,目標場次及全馬名單底稿
+ZA_OFFICIAL,South African official racecard / results (race organiser or NHA),LOCAL_OFFICIAL,Africa/Johannesburg,MR,local_pdf;local_racecard;past_performances;observations;connection_stats;target_results,false,官方評分體系名稱 MR 待按官方文件核對
+ACQ_LOG,Acquisition log (download / upload records),SYSTEM,UTC,,acquisition_log,false,擷取紀錄：URL、實際擷取時間、HTTP 標頭、雜湊、存檔證據
+MANUAL,Manual review decisions,MANUAL,Asia/Hong_Kong,,manual_decisions,false,人工覆核及衝突決議
+SYN_HKJC,SYNTHETIC HKJC racecard,HKJC_OFFICIAL,Asia/Hong_Kong,,hkjc_pdf;hkjc_racecard,true,SYNTHETIC 示範／測試
+SYN_LOCAL,SYNTHETIC local official,LOCAL_OFFICIAL,Africa/Johannesburg,SYN_MR,local_pdf;local_racecard;past_performances;observations;connection_stats;target_results,true,SYNTHETIC 示範／測試
+SYN_MEDIA_A,SYNTHETIC media A,MEDIA,Africa/Johannesburg,,past_performances;observations;connection_stats,true,SYNTHETIC 示範／測試
+SYN_ACQ,SYNTHETIC acquisition log,SYSTEM,UTC,,acquisition_log,true,SYNTHETIC 示範／測試
+SYN_MANUAL,SYNTHETIC manual decisions,MANUAL,Asia/Hong_Kong,,manual_decisions,true,SYNTHETIC 示範／測試
