@@ -59,3 +59,24 @@ def test_as_of_not_before_post_time_refused(root, dataset):
     assert not (root / "data/snapshots").exists() or not any((root / "data/snapshots").iterdir())
     code, out = run_cli(root, "snapshot", "--meeting", synth.MEETING, "--as-of", "2026-10-17T09:00:00")
     assert code == 1 and "偏移" in out
+
+
+def test_card_only_captured_after_cutoff_gives_blocked_diagnostic(root, dataset):
+    """HKJC 排位表只有截止後擷取、沒有證據的版本 → 不能列出賽前名單，只出 BLOCKED 診斷包。"""
+    for kind, source, key in (
+        ("acquisition_log", "SYN_ACQ", "acq"),
+        ("hkjc_pdf", "SYN_HKJC", "pdf_v2"),
+        ("hkjc_racecard", "SYN_HKJC", "hkjc_v2"),
+        ("local_racecard", "SYN_LOCAL", "local_v1"),
+    ):
+        code, out = run_cli(root, "import", "--kind", kind, "--source", source, str(dataset.path(key)))
+        assert code == 0, out
+    code, out = run_cli(root, "snapshot", "--meeting", synth.MEETING, "--as-of", synth.AS_OF_1)
+    assert code == 2 and "status=BLOCKED" in out and "TARGET_CARD_UNPROVEN" in out, out
+    assert field(out, "runners") == "0"
+    sid = field(out, "snapshot")
+    assert not (root / "data/snapshots").exists()
+    code, out = run_cli(root, "report", "--snapshot", sid)
+    assert code == 0
+    md = (root / "out/reports" / sid / "research.md").read_text(encoding="utf-8")
+    assert "診斷報告—未凍結（BLOCKED）" in md and "截止前沒有可證明可用的 HKJC 排位表版本" in md
