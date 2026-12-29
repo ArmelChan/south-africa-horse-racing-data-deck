@@ -28,7 +28,7 @@ racedeck [--root 資料根] [--config config目錄] [--db 資料庫] import|vali
 |---|---|---|
 | `import` | 匯入 CSV／PDF；相同內容重複匯入為 no-op | `--kind --source 檔案…` 或 `--batch 計劃.csv`；`--dry-run` |
 | `validate` | 核對衝突、配對、可用時間；輸出覆核清單及逐匹核對；或核對快照完整性 | `--as-of`、`--meeting`、`--snapshot` |
-| `snapshot` | 按截止時間建快照；關鍵衝突時只出診斷包 | `--meeting --as-of`、`--race`（可重複） |
+| `snapshot` | 按截止時間建快照；關鍵衝突時只出診斷包；截止前未能證明的場次會以 `NOTICE` 列出，以 `--race` 指定則 BLOCKED | `--meeting --as-of`、`--race`（可重複） |
 | `report` | 由快照產生研究包（runners.csv、research.md、quality.md、manifest.json） | `--snapshot` |
 
 Exit code：`0` 成功或 no-op｜`1` 輸入／用法錯誤｜`2` 有關鍵衝突（validate 發現或 snapshot 被阻）｜`3` 不可變／完整性違規。
@@ -69,7 +69,7 @@ python -m racedeck --root demo_conflict snapshot --meeting ZA-SYN-20261017 --as-
 
 ## 真實賽事工作流程
 
-1. **取得來源**：只下載核准清單內的網址（`tools/fetch_approved.py`，不跟連結、拒絕含 result 的網址），或由你上傳原件。每個檔案記錄實際擷取時間（UTC）、HTTP 標頭、SHA-256 及（如有）web.archive.org 截止前存檔，輸出 `acquisition_log` CSV。**擷取時間不得倒填。**
+1. **取得來源**：只下載核准清單內的網址（`tools/fetch_approved.py`，不跟連結或轉址、拒絕含 result 的網址），或由你上傳原件。每個檔案記錄實際擷取時間（UTC）、HTTP 標頭、SHA-256 及（如有）web.archive.org 截止前存檔，輸出 `acquisition_log` CSV。**擷取時間不得倒填。**
 2. **匯入擷取紀錄及 PDF 原件**：`--kind acquisition_log`，然後 `--kind hkjc_pdf`／`local_pdf`。
 3. **人工整理 CSV**（`templates/`）：每列記錄 `pdf_ref`＋`pdf_page`；`captured_at` 必須等於該 PDF 的擷取時間；`published_at` 只可填有證據的時間，並填 `evidence_grade`。
 4. **匯入**：`hkjc_racecard`、`local_racecard`、`past_performances`、`observations`、`connection_stats`。

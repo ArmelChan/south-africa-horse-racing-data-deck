@@ -455,8 +455,8 @@ class Pack:
         for race in self.races:
             if not race["local_source_file_id"]:
                 g.append(f"[MISSING DATA: {race['race_ref']} 截止前可用的本地官方排位表] → 匯入有截止前證據的本地官方排位表")
-        if not self.races and self.status == "BLOCKED":
-            g.append("[MISSING DATA: 截止前可證明可用的 HKJC 排位表版本] → 提供有 E1–E4 證據的 HKJC 官方 PDF")
+        for ref in sorted({c["race_ref"] for c in self.conflicts if c["code"] == "TARGET_CARD_UNPROVEN"}):
+            g.append(f"[MISSING DATA: {ref} 截止前可證明可用的 HKJC 排位表版本] → 提供有 E1–E4 證據的 HKJC 官方 PDF")
         for r in self.runners:
             if r["status_resolved"] is None:
                 g.append(f"[MISSING DATA: {r['runner_key']} 截止時的出賽狀態（兩來源不一致或缺）]")

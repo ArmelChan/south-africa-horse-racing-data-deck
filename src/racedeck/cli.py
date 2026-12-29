@@ -146,6 +146,8 @@ def _cmd_snapshot(ctx, args, argd) -> int:
     code = 0 if out.status == "FROZEN" else 2
     for c in out.res.blocking:
         print(f"  CRITICAL {c.code} {c.entity_key or c.race_ref}: A={c.value_a!r}({c.src_a}) B={c.value_b!r}({c.src_b}) {c.message}")
+    if out.res.skipped_races:
+        print(f"  NOTICE 沒有列入（截止前沒有可證明可用的 HKJC 排位表版本）：{', '.join(out.res.skipped_races)}")
     print(
         f"status={out.status} write={out.write} snapshot={out.snapshot_id} as_of={iso_z(as_of)} runners={len(runners)} "
         f"scratched={scratched} pp={len(out.res.pp)} obs={len(out.res.obs)} stats={len(out.res.stats)} "

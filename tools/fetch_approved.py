@@ -21,6 +21,7 @@ import csv
 import hashlib
 import json
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -38,9 +39,16 @@ def now_z() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """不跟轉址：轉址目標不在核准清單內，亦可能是賽果頁。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, f"轉址至 {newurl}；不跟隨，如屬正確請把該網址加入核准清單", headers, fp)
+
+
 def request(url: str, method: str, timeout: int = 60):
     req = urllib.request.Request(url, method=method, headers={"User-Agent": UA})
-    return urllib.request.urlopen(req, timeout=timeout)
+    return urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout)
 
 
 def wayback_lookup(url: str, cutoff14: str, sha1_b32: str) -> dict:

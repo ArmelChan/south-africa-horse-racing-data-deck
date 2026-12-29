@@ -86,6 +86,7 @@ def racecard_versions(
                         src_a=key[0],
                         src_b=key[0],
                         message="同一來源兩個版本可用時間相同但內容不同，無法判斷哪個是最新",
+                        extra={"source_files": {r["source_file_id"] for r in latest}},
                     )
                 )
         older = [r for r in items if r["available_at_utc"] != latest_ts]

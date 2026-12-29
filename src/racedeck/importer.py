@@ -906,7 +906,7 @@ class Importer:
                 v.get("run_race_no"), v["distance_m"], v["finish_pos_raw"], v.get("field_size"), v.get("margin_raw"),
                 v.get("weight_raw"), v.get("draw"), v.get("jockey_raw"), v.get("trainer_raw"), v.get("official_rating_at_run_raw"),
                 v.get("race_time_raw"), v.get("sp_raw"), v.get("comment_raw"), v.get("surface_raw"), v.get("course_raw"),
-                v.get("going_raw"), v.get("class_raw"), prov["published_at_utc"], prov["evidence_grade"],
+                v.get("going_raw"), v.get("class_raw"), prov["published_at_utc"], prov["evidence_grade"], prov["captured_at_utc"],
             ]
             rows.append(
                 {

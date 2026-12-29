@@ -81,10 +81,12 @@ class BuildResult:
     contributing_files: set[str] = field(default_factory=set)
     applied_decisions: set[str] = field(default_factory=set)
     unproven_files: list[dict] = field(default_factory=list)
+    unproven_races: list[str] = field(default_factory=list)  # 以 --race 指定，但截止前沒有可證明的 HKJC 版本
+    skipped_races: list[str] = field(default_factory=list)  # 同上但沒有指定；只作提示，不屬快照內容
 
     @property
     def scope_race_ids(self) -> list[str]:
-        return sorted(r.race_ref for r in self.races)
+        return sorted({r.race_ref for r in self.races} | set(self.unproven_races))
 
     @property
     def min_post_time(self) -> datetime | None:
@@ -118,7 +120,7 @@ def person_id(prefix: str, norm: str | None) -> str | None:
 # ---------------------------------------------------------------- 賽事對位
 
 
-def _map_races(cfg, hk_list, local_by_id, local_list, all_local_ids, tol):
+def _map_races(hk_list, local_by_id, local_list, tol):
     """回傳 [(hk_version, race_id or None, method, conflicts)]。"""
     results = []
     for hv in hk_list:
@@ -130,12 +132,13 @@ def _map_races(cfg, hk_list, local_by_id, local_list, all_local_ids, tol):
             if rid in local_by_id:
                 method = "LOCAL_RACE_NO"
             else:
-                msg = (
-                    "本地官方排位表只有截止後才可證明的版本"
-                    if rid in all_local_ids
-                    else "截止前沒有本地官方排位表可核對此場次"
+                # 訊息不可提及截止後才有的版本：否則後補資料會改變同一快照 ID 的內容
+                cs.append(
+                    Conflict(
+                        "RACE_UNVERIFIED", rid, hr["race_key_src"], "race_id", rid, None,
+                        src_a=hr["source_id"], ref_a=ref_of(hr), message="截止前沒有可證明可用的本地官方排位表可核對此場次",
+                    )
                 )
-                cs.append(Conflict("RACE_UNVERIFIED", rid, hr["race_key_src"], "race_id", rid, None, src_a=hr["source_id"], ref_a=ref_of(hr), message=msg))
                 method = None
         else:
             cands = [
@@ -150,7 +153,7 @@ def _map_races(cfg, hk_list, local_by_id, local_list, all_local_ids, tol):
                 cs.append(
                     Conflict(
                         "RACE_UNVERIFIED", hr["race_key_src"], hr["race_key_src"], "race_id", hr["race_key_src"], None,
-                        src_a=hr["source_id"], ref_a=ref_of(hr), message="截止前沒有本地官方排位表可核對此場次",
+                        src_a=hr["source_id"], ref_a=ref_of(hr), message="截止前沒有可證明可用的本地官方排位表可核對此場次",
                     )
                 )
             else:
@@ -191,7 +194,7 @@ def target_race_post_times(con: duckdb.DuckDBPyConnection, cfg: Config) -> dict[
         meeting = _race_meeting(hv["race"])
         lv_list = [lv for lv in local if _race_meeting(lv["race"]) == meeting]
         lby = {lv["race"]["race_id"]: lv for lv in lv_list}
-        for v, rid, _, _ in _map_races(cfg, [hv], lby, lv_list, set(lby), cfg.tol_minutes):
+        for v, rid, _, _ in _map_races([hv], lby, lv_list, cfg.tol_minutes):
             if rid:
                 times = [v["race"]["post_time_utc"]] + ([lby[rid]["race"]["post_time_utc"]] if rid in lby else [])
                 out[rid] = min(times + ([out[rid]] if rid in out else []))
@@ -229,15 +232,10 @@ class MeetingBuilder:
         )
         if not hk_list:
             return self._unproven_or_missing()
-        res.conflicts.extend(c for c in vconf if c.race_ref)
-        all_versions, _ = racecard_versions(self.con, None, self.tiers) if self.as_of is not None else (versions, [])
-        all_local_ids = {
-            v["race"]["race_id"]
-            for v in all_versions.values()
-            if v["tier"] == "LOCAL_OFFICIAL" and _race_meeting(v["race"]) == self.meeting_key
-        }
+        meeting_keys = {(v["race"]["source_id"], v["race"]["race_key_src"]) for v in hk_list + local_list}
+        res.conflicts.extend(c for c in vconf if (c.src_a, c.entity_key) in meeting_keys)
         local_by_id = {v["race"]["race_id"]: v for v in local_list}
-        mapped = _map_races(self.cfg, hk_list, local_by_id, local_list, all_local_ids, self.cfg.tol_minutes)
+        mapped = _map_races(hk_list, local_by_id, local_list, self.cfg.tol_minutes)
         races: list[tuple[dict, dict | None, RaceInfo, list[Conflict]]] = []
         for hv, rid, method, cs in mapped:
             hr = hv["race"]
@@ -246,8 +244,7 @@ class MeetingBuilder:
                 continue
             lv = local_by_id.get(rid) if rid else None
             races.append((hv, lv, self._race_info(race_ref, rid or hr["race_id"], hv, lv, method, cs), cs))
-        if self.race_filter and not races:
-            raise RaceDeckError(f"--race 指定的場次不在此賽日的 HKJC 名單內：{', '.join(self.race_filter)}")
+        self._late_races(versions, {info.race_ref for _, _, info, _ in races})
         for hv, lv, info, cs in races:
             res.races.append(info)
             res.conflicts.extend(cs)
@@ -268,6 +265,27 @@ class MeetingBuilder:
         self._evidence_files()
         return res
 
+    def _late_races(self, versions: dict, found: set[str]) -> None:
+        """HKJC 版本全部在截止後才可證明的場次：有指定 → 關鍵衝突；沒有指定 → 只作提示。"""
+        if self.as_of is None:
+            late = {}
+        else:
+            every, _ = racecard_versions(self.con, None, self.tiers)
+            in_meeting = {k: v for k, v in every.items() if _race_meeting(v["race"]) == self.meeting_key}
+            local = [v for v in in_meeting.values() if v["tier"] == "LOCAL_OFFICIAL"]
+            hk = [v for k, v in in_meeting.items() if v["tier"] == "HKJC_OFFICIAL" and k not in versions]
+            mapped = _map_races(hk, {v["race"]["race_id"]: v for v in local}, local, self.cfg.tol_minutes)
+            late = {rid or hv["race"]["race_key_src"]: hv["race"] for hv, rid, _, _ in mapped}
+        if not self.race_filter:
+            self.res.skipped_races = sorted(late)
+            return
+        unknown = sorted(set(self.race_filter) - found - set(late))
+        if unknown:
+            raise RaceDeckError(f"--race 指定的場次不在此賽日的 HKJC 名單內：{', '.join(unknown)}")
+        for ref in sorted(set(self.race_filter) & set(late)):
+            self.res.unproven_races.append(ref)
+            self._add_unproven([late[ref]], ref)
+
     def _unproven_or_missing(self) -> BuildResult:
         res = self.res
         if self.as_of is None:
@@ -276,12 +294,19 @@ class MeetingBuilder:
         later = [v for v in all_versions.values() if v["tier"] == "HKJC_OFFICIAL" and _race_meeting(v["race"]) == self.meeting_key]
         if not later:
             raise MissingDataError(f"HKJC 排位表（{self.meeting_key}）", "先匯入 HKJC 官方排位表 CSV 及 PDF")
-        # 列出此賽日 HKJC 場次的所有版本（全部都不能證明截止前可用）
+        self._add_unproven([v["race"] for v in later], self.meeting_key)
+        self._decision_files()
+        self._evidence_files()
+        return res
+
+    def _add_unproven(self, races: list[dict], race_ref: str) -> None:
+        """列出這些 HKJC 場次的所有版本（全部都不能證明截止前可用）。"""
+        res = self.res
         files = fetch_dicts(
             self.con,
             "SELECT DISTINCT source_file_id, source_id, captured_at_utc, published_at_utc, evidence_grade "
             "FROM races WHERE source_id IN (SELECT unnest(?)) AND race_key_src IN (SELECT unnest(?)) ORDER BY source_file_id",
-            [sorted({v["race"]["source_id"] for v in later}), sorted({v["race"]["race_key_src"] for v in later})],
+            [sorted({r["source_id"] for r in races}), sorted({r["race_key_src"] for r in races})],
         )
         for f in files:
             res.unproven_files.append(f)
@@ -289,7 +314,7 @@ class MeetingBuilder:
             res.conflicts.append(
                 Conflict(
                     "TARGET_CARD_UNPROVEN",
-                    self.meeting_key,
+                    race_ref,
                     f["source_file_id"],
                     "available_at_utc",
                     f"captured={iso_z(f['captured_at_utc'])} published={iso_z(f['published_at_utc']) or '-'} grade={f['evidence_grade'] or 'NONE'}",
@@ -298,9 +323,6 @@ class MeetingBuilder:
                     message="截止前沒有可證明可用的 HKJC 排位表版本；不能列出賽前名單",
                 )
             )
-        self._decision_files()
-        self._evidence_files()
-        return res
 
     # ---- 賽事
 
@@ -345,6 +367,7 @@ class MeetingBuilder:
         prev = version.get("previous")
         if not prev:
             return
+        self.res.contributing_files.add(prev["race"]["source_file_id"])
         now_keys = {(r["horse_name_norm"], r["country_suffix"]) for r in version["runners"]}
         for r in prev["runners"]:
             if (r["horse_name_norm"], r["country_suffix"]) not in now_keys:
@@ -430,7 +453,7 @@ class MeetingBuilder:
             if lv is not None:
                 res.conflicts.append(
                     Conflict(
-                        "RUNNER_SET_MISMATCH", race_ref, f"{race_ref}#{h['saddle_no_raw']}", "runner", h["horse_name_raw"], None,
+                        "RUNNER_SET_MISMATCH", race_ref, f"{race_ref}#{h['saddle_no_raw'].strip().upper().lstrip('0')}", "runner", h["horse_name_raw"], None,
                         src_a=h["source_id"], src_b=lv["race"]["source_id"], ref_a=ref_of(h), message="只出現在 HKJC 名單",
                     )
                 )
@@ -438,7 +461,7 @@ class MeetingBuilder:
         for l in un_l:
             res.conflicts.append(
                 Conflict(
-                    "RUNNER_SET_MISMATCH", race_ref, f"{race_ref}#{l['saddle_no_raw']}", "runner", None, l["horse_name_raw"],
+                    "RUNNER_SET_MISMATCH", race_ref, f"{race_ref}#{l['saddle_no_raw'].strip().upper().lstrip('0')}", "runner", None, l["horse_name_raw"],
                     src_a=hv["race"]["source_id"], src_b=l["source_id"], ref_b=ref_of(l), message="只出現在本地官方名單",
                 )
             )
@@ -748,6 +771,7 @@ class MeetingBuilder:
                     continue
                 if t is None:
                     self._alias_status(row["alias_key"], None, status, method, [c.horse_id for c in cands])
+                    res.contributing_files.add(row["source_file_id"])
                     if status != "REJECTED":
                         self._pending(row, "observations", row["obs_id"], status, cands, row["entity_name_raw"] or norm)
                     continue
@@ -889,7 +913,9 @@ class MeetingBuilder:
         self.res.contributing_files |= {r["source_file_id"] for r in rows}
 
     def _evidence_files(self) -> None:
-        """把構成內容的列所引用的 PDF 原件及其擷取紀錄檔也計入輸入。"""
+        """把構成內容的列所引用的 PDF 原件及其擷取紀錄檔也計入輸入；引發衝突的檔案亦然。"""
+        for c in self.res.conflicts:
+            self.res.contributing_files |= c.extra.get("source_files", set())
         if not self.res.contributing_files:
             return
         locs = []

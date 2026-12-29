@@ -133,6 +133,7 @@ def load_decisions(con: duckdb.DuckDBPyConnection) -> tuple[dict[str, dict], lis
                     ref_a=f"{a['decision_id']}｜{a['source_file_id']}｜{a['row_no']}",
                     ref_b=f"{b['decision_id']}｜{b['source_file_id']}｜{b['row_no']}",
                     message="同一目標同一時間有兩個不同決議；兩個都不採用",
+                    extra={"source_files": {r["source_file_id"] for r in latest}},
                 )
             )
             continue
