@@ -23,7 +23,8 @@ _RACE_CMP = (
 )
 _RUNNER_CMP = (
     "saddle_no_raw", "horse_name_raw", "country_suffix", "age", "draw", "weight_raw", "weight_unit",
-    "jockey_raw", "trainer_raw", "status", "status_raw",
+    "jockey_raw", "trainer_raw", "status", "status_raw", "birth_cohort", "source_horse_id", "horse_name_zh_raw",
+    "sex_raw", "colour_raw", "sire_raw", "dam_raw", "apprentice_claim_raw",
 )
 
 

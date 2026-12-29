@@ -708,7 +708,10 @@ class MeetingBuilder:
                 groups.setdefault(it["run_local_date"], []).append(it)
             primaries = []
             for day, its in groups.items():
-                its.sort(key=lambda r: (TIER_RANK.get(self.tiers.get(r["source_id"], ""), 9), r["available_at_utc"] or datetime.max, r["pp_row_id"]))
+                # 官方優先；同一層級取截止前最新的版本（更正後的賽果）
+                its.sort(key=lambda r: r["pp_row_id"])
+                its.sort(key=lambda r: r["available_at_utc"] or datetime.min, reverse=True)
+                its.sort(key=lambda r: TIER_RANK.get(self.tiers.get(r["source_id"], ""), 9))
                 prim = its[0]
                 prim["_primary"] = True
                 primaries.append(prim)
@@ -725,7 +728,9 @@ class MeetingBuilder:
                             res.conflicts.append(
                                 Conflict("PP_VALUE_MISMATCH", prim["_target"].race_ref, f"{rk}@{day}", fld, str(a), str(b),
                                          src_a=prim["source_id"], src_b=o["source_id"], ref_a=ref_of(prim), ref_b=ref_of(o),
-                                         message="同馬同日往績兩來源不同；以官方為主值，另一來源值保留")
+                                         message="同馬同日往績，同一來源前後版本不同；以較新者為主值，舊值保留"
+                                         if prim["source_id"] == o["source_id"]
+                                         else "同馬同日往績兩來源不同；以官方為主值，另一來源值保留")
                             )
             primaries.sort(key=lambda r: (r["run_local_date"], r["event_at_utc"], r["pp_row_id"]), reverse=True)
             seq = {p["pp_row_id"]: i + 1 for i, p in enumerate(primaries)}

@@ -196,3 +196,29 @@ def test_downloader_refuses_redirect(tmp_path, monkeypatch):
         assert not (tmp_path / "raw/card.pdf").exists()
     finally:
         httpd.shutdown()
+
+
+def test_latest_correction_within_same_source_is_primary(root, dataset, tmp_path):
+    import_v1(root, dataset)
+    row = {
+        "horse_name_raw": "SYN ECHO", "anchor_race_id": f"{synth.MEETING}-R03", "anchor_saddle_no": "5", "run_venue_raw": synth.VENUE,
+        "run_local_date": "2026-09-05", "distance_m": "1200", "finish_pos_raw": "4", "captured_at": "2026-09-06T10:00:00+08:00",
+    }
+    fixed = {**row, "finish_pos_raw": "2", "captured_at": "2026-10-10T10:00:00+08:00"}
+    media = {**row, "finish_pos_raw": "7", "captured_at": "2026-10-12T10:00:00+08:00"}  # 較新，但媒體不得蓋過官方
+    _imp(root, "past_performances", "SYN_LOCAL", _save(tmp_path / "SYNTHETIC_pp1.csv", [row]))
+    _imp(root, "past_performances", "SYN_LOCAL", _save(tmp_path / "SYNTHETIC_pp2.csv", [fixed]))
+    _imp(root, "past_performances", "SYN_MEDIA_A", _save(tmp_path / "SYNTHETIC_pp3.csv", [media]))
+    sid, _ = snapshot(root)
+    pp = [p for p in read_dicts(root / "data/snapshots" / sid / "past_performances.parquet") if p["horse_name_raw"] == "SYN ECHO"]
+    assert len(pp) == 3 and [p["finish_pos_raw"] for p in pp if p["is_primary"]] == ["2"]
+
+
+@pytest.mark.parametrize("column,value", [("source_horse_id", "SYN-X1"), ("foaling_date", "2019-09"), ("sire_raw", "SYN SIRE")])
+def test_version_tie_detects_identity_only_difference(root, dataset, tmp_path, column, value):
+    import_v1(root, dataset)
+    rows = [{**r, column: r.get(column, "")} for r in _load(dataset.path("local_v1"))]
+    rows[0][column] = value
+    _imp(root, "local_racecard", "SYN_LOCAL", _save(tmp_path / "SYNTHETIC_tie.csv", rows))
+    _, out = snapshot(root, expect=2)
+    assert "VERSION_TIE" in out
