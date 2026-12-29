@@ -1,0 +1,12 @@
+# 真實資料及執行輸出不入版本庫
+data/
+out/
+demo*/
+deliverables/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/

@@ -1,0 +1,9 @@
+venue_code,host_jurisdiction,display_name,tz,aliases,synthetic
+TUR,ZA,Turffontein,Africa/Johannesburg,Turffontein|TAB Turffontein|Turffontein Standside|Turffontein Inside,false
+VAA,ZA,Vaal,Africa/Johannesburg,Vaal|TAB Vaal|Vaal Classic|Vaal Inside,false
+KEN,ZA,Kenilworth,Africa/Johannesburg,Kenilworth,false
+DBV,ZA,Durbanville,Africa/Johannesburg,Durbanville,false
+GRV,ZA,Greyville,Africa/Johannesburg,Greyville|Hollywoodbets Greyville,false
+SCO,ZA,Scottsville,Africa/Johannesburg,Scottsville|Hollywoodbets Scottsville,false
+FAI,ZA,Fairview,Africa/Johannesburg,Fairview,false
+SYN,ZA,SYNTHETIC PARK,Africa/Johannesburg,SYNTHETIC PARK|SYN PARK|合成馬場,true

@@ -1,0 +1,5 @@
+﻿kind,source_id,path
+hkjc_pdf,SYN_HKJC,SYNTHETIC_hkjc_card_20261017_v2.pdf
+hkjc_racecard,SYN_HKJC,SYNTHETIC_hkjc_racecard_20261017_v2.csv
+local_racecard,SYN_LOCAL,SYNTHETIC_local_racecard_20261017_v2.csv
+target_results,SYN_LOCAL,SYNTHETIC_target_results_20261017.csv

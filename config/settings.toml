@@ -1,0 +1,19 @@
+# racedeck 設定；修改任何值都會改變 params_hash，從而得出新快照 ID（舊快照不變）
+
+[time]
+# HKJC 與本地官方開跑時間的容差（分鐘）；超過即 RACE_FIELD_MISMATCH（關鍵）
+post_time_tolerance_minutes = 5
+
+[weights]
+# HKJC 與本地官方負磅比對容差（kg）；超過即 FIELD_VALUE_MISMATCH（警告）
+tolerance_kg = 0.5
+
+[report]
+# 研究包每匹最多列出的往績數
+max_past_performances = 5
+
+[identity]
+# 本地馬的國別後綴（無後綴者視作此值）
+home_country_suffix = "SAF"
+# 本地馬官方生日（MM-DD）；只用於由馬齡推算出生季
+home_birthday_mmdd = "08-01"

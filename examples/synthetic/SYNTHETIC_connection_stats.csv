@@ -1,0 +1,5 @@
+﻿subject_type,jockey_name_raw,trainer_name_raw,definition_key,period_label_raw,period_start,period_end,starts,wins,places,win_pct_raw,scope_raw,source_locator,published_at,evidence_grade,evidence_ref,captured_at
+JOCKEY,S. SYNTH,,SYN_SEASON_ALL,2026/27 season,2026-08-01,2026-10-15,40,7,,17.5%,,SYNTHETIC 統計表,2026-10-16T09:00:00+02:00,E3,SYNTHETIC 頁面印明時間,2026-10-16T22:00:00+08:00
+JOCKEY,S. SYNTH,,SYN_LAST30D,last 30 days,,,12,3,,25%,,SYNTHETIC 統計表,2026-10-16T09:00:00+02:00,E3,SYNTHETIC 頁面印明時間,2026-10-16T22:00:00+08:00
+TRAINER,,B. BOGUS,SYN_SEASON_ALL,2026/27 season,2026-08-01,2026-10-15,25,4,,16%,,SYNTHETIC 統計表,2026-10-16T09:00:00+02:00,E3,SYNTHETIC 頁面印明時間,2026-10-16T22:00:00+08:00
+JOCKEY,Samuel Synth,,SYN_SEASON_ALL,2026/27 season,2026-08-01,2026-10-15,40,7,,17.5%,,SYNTHETIC 統計表,2026-10-16T09:00:00+02:00,E3,SYNTHETIC 頁面印明時間,2026-10-16T22:00:00+08:00

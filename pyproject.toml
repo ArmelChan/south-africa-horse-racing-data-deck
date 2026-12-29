@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "racedeck"
+version = "0.1.0"
+description = "Pre-race research database for overseas (South African) flat racing simulcast by HKJC"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "duckdb==1.5.6",
+  "tzdata==2026.6",
+  "pypdf==6.21.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+racedeck = "racedeck.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+racedeck = ["sql/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = [
+  "t1: 同檔匯入兩次，記錄數不變",
+  "t2: 同名馬未確認身份時不自動合併",
+  "t3: 截止後公布的資料和目標場次賽果不進賽前快照",
+  "t4: 沒有外部往績的馬仍出現在報告",
+  "t5: 關鍵欄位衝突阻止正式凍結",
+  "t6: 相同輸入、截止時間及程式版本重跑，快照內容一致",
+  "t7: 新版本不得改寫舊快照",
+  "guard: 守衛測試",
+  "unit: 單元測試",
+  "e2e: README 端到端流程",
+]

@@ -1,0 +1,7 @@
+field,field_class,entity_types,allowed_tiers,requires_rating_system,value_kind,description
+official_rating,OFFICIAL_RATING,RUNNER;HORSE,LOCAL_OFFICIAL,true,NUMBER,官方評分（只限本地官方來源；不換算）
+commercial_rating,COMMERCIAL_RATING,RUNNER;HORSE,LOCAL_OFFICIAL;MEDIA,true,NUMBER,商業評分（每個體系獨立一欄；不換算）
+odds,ODDS,RUNNER,LOCAL_OFFICIAL;MEDIA,true,TEXT,賠率原文（rating_system 記賠率類型；不換算）
+media_comment,OPINION,RUNNER;HORSE;RACE;JOCKEY;TRAINER,MEDIA,false,TEXT,媒體評述原文
+media_selection,OPINION,RUNNER;RACE,MEDIA,false,TEXT,媒體選擇原文（不轉成排名）
+gear,OTHER,RUNNER,LOCAL_OFFICIAL;MEDIA,false,TEXT,配備原文
